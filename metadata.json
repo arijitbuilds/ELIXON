@@ -1,0 +1,5 @@
+{
+  "name": "ELIXON",
+  "description": "A highly intelligent, emotionally adaptive, multilingual digital twin assistant designed to simulate a human-like personal companion.",
+  "requestFramePermissions": ["microphone"]
+}
