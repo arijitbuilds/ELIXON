@@ -45,7 +45,7 @@ export default function App() {
     // Simulate thinking delay
     setTimeout(() => {
       const history = messages.map(m => m.text);
-      const { text, emotion, intent } = generateResponse(input, profile.personality, history);
+      const { text, emotion, intent } = generateResponse(input, profile.personality, history, profile.preferredLanguage);
       
       const elixonMsg: Message = {
         id: (Date.now() + 1).toString(),
@@ -59,7 +59,7 @@ export default function App() {
 
       setMessages(prev => [...prev, elixonMsg]);
       setIsTyping(false);
-      speak(text, lang, profile.personality);
+      speak(text, profile.preferredLanguage, profile.personality, profile.voice);
       
       setProfile(prev => ({ ...prev, lastInteraction: Date.now() }));
       saveProfile({ ...profile, lastInteraction: Date.now() });
@@ -68,6 +68,18 @@ export default function App() {
 
   const updatePersonality = (p: Personality) => {
     const newProfile = { ...profile, personality: p };
+    setProfile(newProfile);
+    saveProfile(newProfile);
+  };
+
+  const updateVoice = (v: 'Male' | 'Female') => {
+    const newProfile = { ...profile, voice: v };
+    setProfile(newProfile);
+    saveProfile(newProfile);
+  };
+
+  const updateLanguage = (l: Language) => {
+    const newProfile = { ...profile, preferredLanguage: l };
     setProfile(newProfile);
     saveProfile(newProfile);
   };
@@ -313,6 +325,55 @@ export default function App() {
                       >
                         <p.icon className={`w-5 h-5 ${p.color}`} />
                         <span className="text-xs font-medium">{p.id}</span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="space-y-4">
+                  <label className="text-[10px] uppercase tracking-[0.2em] text-white/40 font-bold">Voice Type</label>
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      { id: 'Male', icon: User },
+                      { id: 'Female', icon: User }
+                    ].map((v) => (
+                      <button
+                        key={v.id}
+                        onClick={() => updateVoice(v.id as 'Male' | 'Female')}
+                        className={`
+                          p-4 rounded-xl border flex flex-col items-center gap-2 transition-all
+                          ${profile.voice === v.id 
+                            ? 'bg-white/10 border-white/30 ring-1 ring-white/20' 
+                            : 'bg-white/5 border-white/5 hover:border-white/20'}
+                        `}
+                      >
+                        <v.icon className={`w-5 h-5 ${v.id === 'Male' ? 'text-blue-400' : 'text-pink-400'}`} />
+                        <span className="text-xs font-medium">{v.id} Voice</span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="space-y-4">
+                  <label className="text-[10px] uppercase tracking-[0.2em] text-white/40 font-bold">Preferred Language</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { id: 'en', label: 'English' },
+                      { id: 'hi', label: 'Hindi' },
+                      { id: 'bn', label: 'Bengali' }
+                    ].map((l) => (
+                      <button
+                        key={l.id}
+                        onClick={() => updateLanguage(l.id as Language)}
+                        className={`
+                          py-3 px-2 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all
+                          ${profile.preferredLanguage === l.id 
+                            ? 'bg-white/10 border-white/30 ring-1 ring-white/20' 
+                            : 'bg-white/5 border-white/5 hover:border-white/20'}
+                        `}
+                      >
+                        <span className="text-[10px] font-bold uppercase tracking-tighter">{l.id}</span>
+                        <span className="text-[10px] text-white/60">{l.label}</span>
                       </button>
                     ))}
                   </div>

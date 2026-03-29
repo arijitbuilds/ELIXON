@@ -24,6 +24,7 @@ export function loadProfile(): UserProfile {
     name: 'User',
     personality: 'Friend',
     preferredLanguage: 'en',
+    voice: 'Female',
     lastInteraction: Date.now()
   };
 }

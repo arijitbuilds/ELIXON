@@ -17,5 +17,6 @@ export interface UserProfile {
   name: string;
   personality: Personality;
   preferredLanguage: Language;
+  voice: 'Male' | 'Female';
   lastInteraction: number;
 }
