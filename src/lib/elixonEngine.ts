@@ -2,7 +2,7 @@ import { GoogleGenAI } from "@google/genai";
 import { Emotion, Intent, Language, Personality } from '../types';
 
 // Initialize Gemini
-const genAI = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+const genAI = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '98316f19-1615-4024-84aa-6e3cf045ecba' });
 
 // Advanced Keyword Detection with Weights
 const INTENT_KEYWORDS: Record<Intent, string[]> = {
