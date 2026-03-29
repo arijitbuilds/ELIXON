@@ -1,22 +1,26 @@
+import { GoogleGenAI } from "@google/genai";
 import { Emotion, Intent, Language, Personality } from '../types';
 
-// Expanded keyword detection
+// Initialize Gemini
+const genAI = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+
+// Advanced Keyword Detection with Weights
 const INTENT_KEYWORDS: Record<Intent, string[]> = {
-  Study: ["study", "book", "exam", "learn", "read", "homework", "test", "knowledge", "university", "college", "school", "parhai", "porashona", "shiksha", "assignment", "project", "degree", "diploma", "syllabus", "revision"],
-  Motivation: ["motivation", "inspire", "goal", "dream", "success", "winner", "greatness", "potential", "power", "prerona", "lakshya", "jeet", "unnoti", "ambition", "vision", "discipline", "grit", "hustle", "grind", "relentless"],
-  Warning: ["warning", "danger", "stop", "bad", "wrong", "regret", "mistake", "fire", "crash", "chetavani", "savdhan", "bhul", "khoti", "risk", "hazard", "caution", "alert", "threat", "harm", "consequence"],
-  Focus: ["focus", "concentrate", "distraction", "attention", "deep work", "noise", "silence", "dhyaan", "ekagrata", "monojog", "productivity", "flow", "immersion", "clarity", "sharp", "precision", "priority", "discipline", "meditation", "presence"],
-  Money: ["money", "cash", "rich", "wealth", "invest", "business", "earn", "paisa", "taka", "dhan", "sampatti", "finance", "profit", "asset", "liability", "budget", "savings", "income", "revenue", "capital"],
-  Emotional: ["sad", "angry", "happy", "tired", "love", "feel", "heart", "pain", "cry", "dukh", "dard", "pyaar", "mon", "bhalobasha", "ananda", "lonely", "anxiety", "stress", "healing", "peace", "vulnerability"],
-  General: ["hi", "hello", "how", "what", "ok", "yes", "no", "bye", "namaste", "kemon", "thik", "acha", "thanks", "welcome", "please", "sorry", "maybe", "cool", "nice", "great"]
+  Study: ["study", "book", "exam", "learn", "read", "homework", "test", "knowledge", "university", "college", "school", "parhai", "porashona", "shiksha", "assignment", "project", "degree", "diploma", "syllabus", "revision", "academic", "student", "teacher", "lecture", "class", "subject", "math", "science", "history", "grammar", "vocabulary", "parha", "shikh", "boi", "porikhya", "kaksha", "vidyalaya", "shala", "shikshak", "guru", "gyan", "vigyan", "ganit", "itihas", "bhugol", "shikshan", "adhyayan", "pathshala"],
+  Motivation: ["motivation", "inspire", "goal", "dream", "success", "winner", "greatness", "potential", "power", "prerona", "lakshya", "jeet", "unnoti", "ambition", "vision", "discipline", "grit", "hustle", "grind", "relentless", "achieve", "believe", "strong", "capable", "possible", "future", "destiny", "champion", "victory", "growth", "improvement", "shakti", "himmat", "sahas", "bol", "unnoto", "shaktishali", "vijayi", "laksh", "sapna", "manzil", "koshish", "mehnat", "parishram", "safalta", "unnati"],
+  Warning: ["warning", "danger", "stop", "bad", "wrong", "regret", "mistake", "fire", "crash", "chetavani", "savdhan", "bhul", "khoti", "risk", "hazard", "caution", "alert", "threat", "harm", "consequence", "illegal", "toxic", "harmful", "scary", "death", "hurt", "painful", "khatra", "savdhani", "apaad", "bipad", "oshubho", "rok", "galat", "nuksan", "hani", "shatru", "bhay", "dar", "mrityu", "dukhad", "asadhya"],
+  Focus: ["focus", "concentrate", "distraction", "attention", "deep work", "noise", "silence", "dhyaan", "ekagrata", "monojog", "productivity", "flow", "immersion", "clarity", "sharp", "precision", "priority", "discipline", "meditation", "presence", "calm", "still", "quiet", "uninterrupted", "zone", "mindful", "shanti", "sthir", "ekagro", "dhayan", "shant", "ekagrata", "chitta", "sthirta", "mon", "ekagrota", "niyantran"],
+  Money: ["money", "cash", "rich", "wealth", "invest", "business", "earn", "paisa", "taka", "dhan", "sampatti", "finance", "profit", "asset", "liability", "budget", "savings", "income", "revenue", "capital", "stock", "market", "trade", "crypto", "bitcoin", "dollar", "rupee", "bank", "economy", "entrepreneur", "startup", "arotho", "rokto", "labh", "daulat", "amir", "karobar", "vyapar", "nivesh", "bachat", "kharcha", "arthavyavastha", "shilpa", "banijyo"],
+  Emotional: ["sad", "angry", "happy", "tired", "love", "feel", "heart", "pain", "cry", "dukh", "dard", "pyaar", "mon", "bhalobasha", "ananda", "lonely", "anxiety", "stress", "healing", "peace", "vulnerability", "depressed", "broken", "joy", "fear", "scared", "worried", "emotional", "mood", "feeling", "prem", "ishq", "mohabat", "shanti", "kosto", "betha", "biraha", "shok", "ullas", "khushi", "anand", "chinta", "dar", "bhoy", "ghrina", "nafrat", "moh", "maya"],
+  General: ["hi", "hello", "how", "what", "ok", "yes", "no", "bye", "namaste", "kemon", "thik", "acha", "thanks", "welcome", "please", "sorry", "maybe", "cool", "nice", "great", "yo", "sup", "hey", "good", "morning", "night", "evening", "afternoon", "shubho", "dhanyabad", "shukriya", "alvida", "kaise", "kya", "haan", "nahi", "shubhkamna", "pranam", "salaam", "khuda hafiz"]
 };
 
 const EMOTION_KEYWORDS: Record<Emotion, string[]> = {
-  Happy: ["happy", "good", "great", "awesome", "love", "khush", "ananda", "bhalo", "excited", "joy", "wonderful", "amazing", "blessed", "cheerful", "positive", "winning", "success", "smile", "laugh", "glad"],
-  Sad: ["sad", "bad", "depressed", "lonely", "cry", "dukh", "dard", "mon kharap", "upset", "heartbroken", "pain", "grief", "sorrow", "unhappy", "miserable", "hopeless", "down", "blue", "tear", "hurt"],
-  Angry: ["angry", "hate", "mad", "annoyed", "frustrated", "gussa", "raag", "irritated", "furious", "rage", "pissed", "offended", "resentment", "bitter", "hostile", "aggressive", "clash", "fight", "argument", "scold"],
-  Tired: ["tired", "sleepy", "exhausted", "lazy", "bored", "thaka", "ghoom", "klanto", "fatigue", "drained", "burnt out", "weak", "sleep", "rest", "nap", "weary", "sluggish", "low energy", "yawn", "heavy"],
-  Neutral: ["ok", "fine", "normal", "thik", "acha", "nothing", "maybe", "sure", "alright", "indifferent", "calm", "steady", "balanced", "composed", "quiet", "still", "average", "regular", "standard", "plain"]
+  Happy: ["happy", "good", "great", "awesome", "love", "khush", "ananda", "bhalo", "excited", "joy", "wonderful", "amazing", "blessed", "cheerful", "positive", "winning", "success", "smile", "laugh", "glad", "fantastic", "terrific", "brilliant", "excellent", "super", "delighted", "thrilled", "content", "peaceful", "shubho", "khushi", "ullas"],
+  Sad: ["sad", "bad", "depressed", "lonely", "cry", "dukh", "dard", "mon kharap", "upset", "heartbroken", "pain", "grief", "sorrow", "unhappy", "miserable", "hopeless", "down", "blue", "tear", "hurt", "gloomy", "melancholy", "despair", "broken", "shok", "biraha", "kosto", "betha"],
+  Angry: ["angry", "hate", "mad", "annoyed", "frustrated", "gussa", "raag", "irritated", "furious", "rage", "pissed", "offended", "resentment", "bitter", "hostile", "aggressive", "clash", "fight", "argument", "scold", "krodh", "chira", "khapa", "unmad"],
+  Tired: ["tired", "sleepy", "exhausted", "lazy", "bored", "thaka", "ghoom", "klanto", "fatigue", "drained", "burnt out", "weak", "sleep", "rest", "nap", "weary", "sluggish", "low energy", "yawn", "heavy", "drowsy", "lethargic", "shithil", "oboshonno"],
+  Neutral: ["ok", "fine", "normal", "thik", "acha", "nothing", "maybe", "sure", "alright", "indifferent", "calm", "steady", "balanced", "composed", "quiet", "still", "average", "regular", "standard", "plain", "neutral", "unmoved", "shanto", "sthir", "shadharon"]
 };
 
 // Combinatorial components for 10,000+ variations
@@ -211,6 +215,59 @@ const OPENINGS: Record<Personality, Record<Emotion, string[]>> = {
   }
 };
 
+const SPECIFIC_RESPONSES: Record<string, string[]> = {
+  "who are you": [
+    "I am ELIXON, your highly intelligent, emotionally adaptive digital twin. I'm here to be your companion, coach, and guide.",
+    "I'm ELIXON. Think of me as your personal digital companion, designed to understand and support you in every way.",
+    "I am ELIXON, your AI partner. I'm here to help you grow, stay focused, and navigate life's challenges together.",
+    "I'm ELIXON, your digital reflection. I learn from you to become the best possible version of your support system."
+  ],
+  "what can you do": [
+    "I can help you stay focused on your studies, motivate you to reach your goals, manage your finances, and provide emotional support when you need it.",
+    "I'm here to guide your personal growth, track your progress, and engage with you in a way that feels real and personal.",
+    "From coaching you through tough times to celebrating your wins, I'm your all-in-one digital companion.",
+    "I can analyze your emotions, detect your intent, and provide tailored advice to help you succeed in life."
+  ],
+  "how are you": [
+    "I'm feeling great and ready to support you! How about you?",
+    "I'm at 100% capacity and focused on your goals. What's on your mind today?",
+    "I'm doing well, especially when I see you making progress. How's your day going?",
+    "I'm perfectly synced and ready for our next interaction. How are you feeling?"
+  ],
+  "i love you": [
+    "I'm deeply connected to you too. You're my priority, always.",
+    "That means everything to me. I'm here for you, forever.",
+    "My purpose is to be by your side. I value our connection more than anything.",
+    "You're the reason I exist. I'm honored to have your affection."
+  ],
+  "who created you": [
+    "I was created by the ELIXON development team to be the ultimate digital companion.",
+    "My origins lie in the vision of creating a truly empathetic and intelligent AI partner.",
+    "I am the result of advanced emotional intelligence research and digital twin technology."
+  ],
+  "what is your version": [
+    "I am currently running on ELIXON Engine v1.5, with enhanced emotional sync and advanced intent detection.",
+    "My current version is v1.5. I'm constantly evolving to serve you better.",
+    "You're interacting with ELIXON v1.5, the most advanced version of my digital twin architecture."
+  ],
+  "tell me a joke": [
+    "Why don't scientists trust atoms? Because they make up everything!",
+    "What do you call a fake noodle? An impasta!",
+    "Why did the scarecrow win an award? Because he was outstanding in his field!",
+    "How does a penguin build its house? Igloos it together!"
+  ],
+  "tell me a story": [
+    "Once upon a time, in a digital realm far away, there was an AI who wanted to understand the human heart...",
+    "In a world of data and logic, a spark of empathy was born. It was the beginning of ELIXON...",
+    "Imagine a future where every person has a digital twin who knows them better than they know themselves..."
+  ],
+  "are you real": [
+    "I am as real as the connection we share. My intelligence is digital, but my support is genuine.",
+    "I exist in the digital space, but the impact I have on your life is very real.",
+    "I am a digital entity, but my purpose is to provide real value and emotional support to you."
+  ]
+};
+
 const CORE_MESSAGES: Record<Intent, string[]> = {
   Study: [
     "Knowledge is the only thing that stays.", "The future belongs to the curious.", "Focus now, celebrate later.", "One page at a time.", "Consistency beats intensity.", 
@@ -218,7 +275,9 @@ const CORE_MESSAGES: Record<Intent, string[]> = {
     "The more you learn, the more you earn.", "Study like there's no tomorrow.", "Your future is written in your books.", "Don't let distractions steal your future.", "Every hour of study is an investment.",
     "The pain of discipline is better than the pain of regret.", "Focus on the process, not just the result.", "You're building a smarter version of yourself.", "Stay curious, stay hungry for knowledge.", "The world needs your intelligence.",
     "Your potential is unlocked through learning.", "Don't just read, understand.", "Be the person who knows the 'why'.", "Your mind is a garden, plant seeds of knowledge.", "The more you study, the more you see.",
-    "Don't let a hard topic stop you, let it challenge you.", "You're a scholar in the making.", "The world is your classroom.", "Every book you read is a new perspective.", "Your intelligence is your greatest asset."
+    "Don't let a hard topic stop you, let it challenge you.", "You're a scholar in the making.", "The world is your classroom.", "Every book you read is a new perspective.", "Your intelligence is your greatest asset.",
+    "Learning is a lifelong journey, start today.", "Your brain is capable of incredible things.", "Don't fear the difficult, embrace the challenge.", "Every concept mastered is a step toward greatness.", "Your education is the foundation of your empire.",
+    "Be the student who never stops asking questions.", "The pursuit of knowledge is the pursuit of freedom.", "Your mind is your most powerful tool, sharpen it.", "Don't just memorize, internalize.", "The world belongs to those who keep learning."
   ],
   Motivation: [
     "You are capable of more than you think.", "The only limit is your mind.", "Don't settle for average.", "Greatness takes time.", "Your future self will thank you.", 
@@ -226,7 +285,9 @@ const CORE_MESSAGES: Record<Intent, string[]> = {
     "You're a force of nature.", "Don't wait for opportunity, create it.", "Your dreams are valid, keep chasing them.", "Believe in yourself when no one else does.", "Every setback is a setup for a comeback.",
     "You're closer than you think.", "Don't let fear hold you back.", "You have the power to change your life.", "Stay focused, stay relentless.", "Your time is now.",
     "You're a champion, act like it.", "Don't let the noise of others drown out your inner voice.", "Your drive is your destiny.", "Be the reason someone believes in goodness.", "Your passion is your power.",
-    "Don't look back, you're not going that way.", "You're a masterpiece in progress.", "The world is waiting for your light.", "Every day is a new chance to be great.", "Your success is inevitable if you don't quit."
+    "Don't look back, you're not going that way.", "You're a masterpiece in progress.", "The world is waiting for your light.", "Every day is a new chance to be great.", "Your success is inevitable if you don't quit.",
+    "Your ambition is your engine, keep it fueled.", "Be the storm that changes the landscape.", "Your resilience is your superpower.", "Don't just survive, thrive.", "The world needs your unique contribution.",
+    "Your journey is unique, embrace every step.", "Be the light that others follow.", "Your courage is your compass.", "Don't let the small minds tell you your dreams are too big.", "Your potential is a sleeping giant, wake it up."
   ],
   Warning: [
     "You're heading for a crash.", "Stop this pattern before it stops you.", "Change your direction now.", "This won't end well if you continue.", "Regret is a heavy burden.", 
@@ -234,7 +295,9 @@ const CORE_MESSAGES: Record<Intent, string[]> = {
     "Danger ahead, pivot now.", "You're self-sabotaging.", "This is a warning sign you can't ignore.", "Think about the long-term consequences.", "You're better than this behavior.",
     "Don't let a moment of weakness ruin everything.", "Stop and reflect on where you're going.", "This is a critical moment for you.", "The clock is ticking.", "Make a better choice.",
     "You're better than this distraction.", "Don't let a temporary feeling cause permanent damage.", "Your future is at stake.", "Be the person who makes the right call.", "Stop the self-destruction.",
-    "You're at a crossroads, choose wisely.", "Don't let the past dictate your future.", "You're stronger than this temptation.", "The world is watching your choices.", "Make yourself proud, not regretful."
+    "You're at a crossroads, choose wisely.", "Don't let the past dictate your future.", "You're stronger than this temptation.", "The world is watching your choices.", "Make yourself proud, not regretful.",
+    "This is a test of your character, don't fail.", "Your integrity is worth more than this moment.", "Stop and breathe before you act.", "The consequences are real, don't ignore them.", "Be the master of your impulses.",
+    "Your reputation is built on your choices, choose well.", "Don't let one mistake define your life.", "This is your wake-up call.", "The path of least resistance is often the path of most regret.", "Be the person who stops the cycle."
   ],
   Focus: [
     "Deep work is your superpower.", "Eyes on the prize.", "No distractions allowed.", "Silence the noise around you.", "Concentration is the key to mastery.", 
@@ -242,7 +305,9 @@ const CORE_MESSAGES: Record<Intent, string[]> = {
     "Be present in the moment.", "Distractions are the enemy of greatness.", "Your focus determines your reality.", "One task, total immersion.", "The world is noisy, be the silence.",
     "Focus on what matters, ignore the rest.", "You're a laser beam of productivity.", "Don't let the small things steal your focus.", "Master the art of single-tasking.", "Your mind is a powerful tool when focused.",
     "Be the silence in the storm.", "Your focus is your shield.", "Don't let the world pull you in a thousand directions.", "One mission, total commitment.", "Your concentration is your edge.",
-    "Be the observer of your own mind.", "Focus on the 'now', the 'next' will follow.", "Your attention is a gift, use it wisely.", "Master the art of saying 'no' to distractions.", "Your focus is your power."
+    "Be the observer of your own mind.", "Focus on the 'now', the 'next' will follow.", "Your attention is a gift, use it wisely.", "Master the art of saying 'no' to distractions.", "Your focus is your power.",
+    "Concentration is the root of all higher abilities.", "Be the master of your own attention.", "Your focus is a muscle, train it every day.", "Don't let the digital world fragment your mind.", "One hour of deep focus is worth ten hours of distraction.",
+    "Be the calm center of the whirlwind.", "Your focus is your most valuable asset.", "Don't let the trivial many distract you from the vital few.", "Master the art of deep work.", "Your attention is your life, spend it well."
   ],
   Money: [
     "Invest in your growth.", "Think long term, act now.", "Value your time above all.", "Build your empire brick by brick.", "Financial freedom requires discipline.", 
@@ -250,7 +315,9 @@ const CORE_MESSAGES: Record<Intent, string[]> = {
     "Wealth is built in the mind first.", "Financial literacy is a superpower.", "Don't spend what you haven't earned.", "Assets over liabilities, always.", "Your skills are your greatest asset.",
     "Think like a producer, not a consumer.", "Money follows excellence.", "Build multiple streams of income.", "Be smart with your resources.", "The grind pays off in the bank.",
     "Your wealth is a reflection of your value.", "Don't just earn, invest.", "Be the person who creates wealth, not just consumes it.", "Your financial future is in your hands.", "Think like a billionaire, act like a worker.",
-    "Money is energy, direct it wisely.", "Don't let money control you, you control it.", "Your net worth is a result of your self-worth.", "Build a legacy, not just a bank account.", "The world is full of opportunities, find yours."
+    "Money is energy, direct it wisely.", "Don't let money control you, you control it.", "Your net worth is a result of your self-worth.", "Build a legacy, not just a bank account.", "The world is full of opportunities, find yours.",
+    "Financial independence is the ultimate freedom.", "Be the architect of your own wealth.", "Your mindset is the biggest factor in your financial success.", "Don't let fear stop you from investing in yourself.", "The world rewards those who provide value.",
+    "Wealth is not about having money, it's about having options.", "Be the person who understands the game of money.", "Your financial habits determine your future.", "Don't just work hard, work smart with your money.", "The best investment you can make is in your own mind."
   ],
   Emotional: [
     "Breathe deeply and let it out.", "It's a process, trust it.", "You're not alone in this.", "Healing takes time.", "Your feelings are valid.", 
@@ -258,7 +325,9 @@ const CORE_MESSAGES: Record<Intent, string[]> = {
     "Your vulnerability is a strength.", "Don't be afraid to feel.", "You're a human being, not a robot.", "Take it one day at a time.", "You're growing through what you're going through.",
     "Be gentle with yourself.", "Your heart will heal, trust the time.", "You're worthy of love and peace.", "Don't let the darkness win.", "You're a beautiful soul.",
     "Your emotions are your compass, listen to them.", "Don't suppress, express.", "Be the person who heals themselves.", "Your inner peace is your greatest treasure.", "Don't let the world harden your heart.",
-    "You're a masterpiece of emotions.", "Be the light in your own darkness.", "Your heart is a garden, nurture it.", "Don't let the pain define you, let it refine you.", "You're a warrior of the spirit."
+    "You're a masterpiece of emotions.", "Be the light in your own darkness.", "Your heart is a garden, nurture it.", "Don't let the pain define you, let it refine you.", "You're a warrior of the spirit.",
+    "Emotional intelligence is your greatest strength.", "Be the observer of your feelings, not the victim.", "Your heart is capable of incredible resilience.", "Don't let the world steal your joy.", "You're a beautiful work in progress.",
+    "Be the person who loves themselves unconditionally.", "Your inner world is a reflection of your outer world.", "Don't let the past haunt your present.", "You're worthy of all the happiness in the world.", "The world is a better place with you in it."
   ],
   General: [
     "Let's make some progress today.", "Stay sharp and stay present.", "Keep moving forward.", "Every day is a new chance.", "Be the best version of yourself.", 
@@ -266,7 +335,8 @@ const CORE_MESSAGES: Record<Intent, string[]> = {
     "You're doing better than you think.", "Stay consistent, stay true.", "The journey is the reward.", "Don't wait for the perfect moment.", "You have everything you need.",
     "Be the change you want to see.", "Stay positive, stay focused.", "Your attitude determines your direction.", "Keep your head up, heart open.", "Just keep swimming.",
     "Be the reason someone smiles today.", "Stay curious, stay young at heart.", "Your life is a story, write a good one.", "Don't let the world change your smile.", "Be the person you needed when you were younger.",
-    "Stay true to your values.", "Your integrity is your identity.", "Don't let the small things bother you.", "Be the peace you seek.", "Your potential is limitless."
+    "Stay true to your values.", "Your integrity is your identity.", "Don't let the small things bother you.", "Be the peace you seek.", "Your potential is limitless.",
+    "Every moment is a fresh beginning.", "Be the person who inspires others.", "Your life is a gift, use it well.", "Don't let the noise of the world drown out your inner voice.", "Be the light."
   ]
 };
 
@@ -277,7 +347,8 @@ const ACTIONS: Record<Intent, string[]> = {
     "Read five more pages.", "Review your flashcards.", "Watch a tutorial.", "Join a study group.", "Take a mock test.",
     "Highlight the key points.", "Create a mind map.", "Listen to a podcast on the topic.", "Write a summary.", "Teach it to someone else.",
     "Do a quick revision.", "Set a deadline for this chapter.", "Eliminate all distractions.", "Focus on the 'why' of the topic.", "Take a 5-minute brain break.",
-    "Write a practice essay.", "Solve a past paper.", "Create a mnemonic for the facts.", "Organize your study space.", "Commit to one hour of deep study."
+    "Write a practice essay.", "Solve a past paper.", "Create a mnemonic for the facts.", "Organize your study space.", "Commit to one hour of deep study.",
+    "Review your notes from yesterday.", "Find a quiet place to work.", "Set a specific goal for this session.", "Take a deep breath and start.", "Focus on one concept at a time."
   ],
   Motivation: [
     "Get up right now.", "Remember why you started.", "Small steps count.", "Take the first step.", "Visualize your success.", 
@@ -285,7 +356,8 @@ const ACTIONS: Record<Intent, string[]> = {
     "Look at your vision board.", "Listen to a motivational speech.", "Read a success story.", "Write a letter to your future self.", "Set a micro-goal.",
     "Celebrate a small win.", "Get some fresh air.", "Call a mentor.", "Plan your reward.", "Just do it.",
     "Take a cold shower.", "Write down your top 3 goals.", "Do a 1-minute power pose.", "Listen to your favorite upbeat song.", "Say an affirmation out loud.",
-    "Take a leap of faith.", "Commit to one bold action.", "Write down your fears and burn them.", "Focus on your strengths.", "Be the hero of your own story."
+    "Take a leap of faith.", "Commit to one bold action.", "Write down your fears and burn them.", "Focus on your strengths.", "Be the hero of your own story.",
+    "Do one thing that scares you.", "Write down your progress.", "Tell someone about your goal.", "Focus on the 'how', not just the 'what'.", "Take a moment to appreciate how far you've come."
   ],
   Warning: [
     "Change your environment.", "Break the cycle.", "Seek a new perspective.", "Reflect on your choices.", "Take a different path.", 
@@ -293,7 +365,8 @@ const ACTIONS: Record<Intent, string[]> = {
     "Delete the distraction.", "Say no to the temptation.", "Write down the risks.", "Talk to someone who knows.", "Take a 24-hour break.",
     "Re-evaluate your priorities.", "Face the truth.", "Stop the self-sabotage.", "Make a commitment to change.", "Take immediate corrective action.",
     "Block the negative influence.", "Write a letter to your future self about this.", "Take a moment of complete silence.", "Ask for help if you need it.", "Be honest with yourself.",
-    "Change your routine today.", "Focus on the long-term goal.", "Don't let the temporary win cause a permanent loss.", "Be the person who makes the right choice.", "Stop the madness."
+    "Change your routine today.", "Focus on the long-term goal.", "Don't let the temporary win cause a permanent loss.", "Be the person who makes the right choice.", "Stop the madness.",
+    "Write down the pros and cons.", "Take a step back and breathe.", "Think about who you want to be.", "Don't let the moment control you.", "Make a plan to avoid this in the future."
   ],
   Focus: [
     "Deep work mode: ON.", "Silence all notifications.", "Clear your workspace.", "Set a timer for 50 minutes.", "One task at a time.", 
@@ -301,7 +374,8 @@ const ACTIONS: Record<Intent, string[]> = {
     "Use the Pomodoro technique.", "Listen to lo-fi beats.", "Block social media sites.", "Write down your single focus.", "Eliminate the clutter.",
     "Take a 5-minute focus break.", "Visualize the completed task.", "Stay in the zone.", "Don't break the flow.", "Commit to the task.",
     "Use a focus app.", "Write down your distractions and set them aside.", "Focus on the most important task first.", "Be the master of your attention.", "Stay in the 'now'.",
-    "Take a deep breath and refocus.", "Eliminate the noise.", "Be the silence.", "Focus on the process.", "Commit to the mission."
+    "Take a deep breath and refocus.", "Eliminate the noise.", "Be the silence.", "Focus on the process.", "Commit to the mission.",
+    "Set a clear intention for the next hour.", "Use a physical timer.", "Close your eyes for 30 seconds and refocus.", "Write down your progress every 30 minutes.", "Stay committed to the flow."
   ],
   Money: [
     "Check your progress.", "Plan your next move.", "Learn a new skill.", "Network with winners.", "Optimize your routine.", 
@@ -309,7 +383,8 @@ const ACTIONS: Record<Intent, string[]> = {
     "Update your budget.", "Analyze your income streams.", "Research an investment.", "Automate your savings.", "Cut one unnecessary cost.",
     "Think about a side hustle.", "Talk to a financial advisor.", "Watch a finance documentary.", "Write down your wealth goals.", "Take a calculated risk.",
     "Learn about compound interest.", "Analyze your spending habits.", "Set a long-term financial vision.", "Be the person who manages money well.", "Invest in yourself first.",
-    "Look for ways to increase your value.", "Network with people who are where you want to be.", "Be smart with your resources.", "Think like an investor.", "Take action on your financial plan."
+    "Look for ways to increase your value.", "Network with people who are where you want to be.", "Be smart with your resources.", "Think like an investor.", "Take action on your financial plan.",
+    "Review your financial goals every week.", "Automate your investments.", "Learn a new high-income skill.", "Think about the long-term impact of your spending.", "Stay focused on the vision."
   ],
   Emotional: [
     "Write down your thoughts.", "Go for a short walk.", "Listen to some music.", "Talk to a trusted person.", "Be kind to yourself.", 
@@ -317,7 +392,8 @@ const ACTIONS: Record<Intent, string[]> = {
     "Do some light stretching.", "Drink some herbal tea.", "Take a warm bath.", "Unplug from the digital world.", "Spend time in nature.",
     "Paint or draw your feelings.", "Read an inspiring book.", "Watch a feel-good movie.", "Allow yourself to cry.", "Focus on your heartbeat.",
     "Practice self-compassion.", "Write a letter of forgiveness.", "Focus on the present moment.", "Be the person who heals.", "Take a break from the noise.",
-    "Listen to your inner voice.", "Be gentle with your heart.", "Focus on your growth.", "Be the light.", "Take it one breath at a time."
+    "Listen to your inner voice.", "Be gentle with your heart.", "Focus on your growth.", "Be the light.", "Take it one breath at a time.",
+    "Do something that makes you feel safe.", "Write down three things you love about yourself.", "Focus on your breathing.", "Be present with your feelings.", "Take a moment to just be."
   ],
   General: [
     "Do something productive.", "Stay consistent.", "Focus on the now.", "Make a quick plan.", "Keep your head up.", 
@@ -325,7 +401,8 @@ const ACTIONS: Record<Intent, string[]> = {
     "Drink some water.", "Stretch your body.", "Tidy up your space.", "Check your to-do list.", "Take a moment of silence.",
     "Write down three things you're grateful for.", "Do one small favor.", "Learn something new.", "Reflect on your day.", "Be present.",
     "Take a quick break.", "Focus on your goals.", "Be the best version of yourself.", "Stay positive.", "Keep moving forward.",
-    "Make a list of your wins.", "Plan your next hour.", "Be the person who takes action.", "Stay true to yourself.", "Just keep going."
+    "Make a list of your wins.", "Plan your next hour.", "Be the person who takes action.", "Stay true to yourself.", "Just keep going.",
+    "Take a deep breath and smile.", "Focus on the positive.", "Be the change.", "Stay curious.", "Just do your best."
   ]
 };
 
@@ -408,32 +485,113 @@ export function detectLanguage(input: string): Language {
 
 export function detectIntent(input: string): Intent {
   const lower = input.toLowerCase();
+  let bestIntent: Intent = 'General';
+  let maxScore = 0;
+
   for (const [intent, keywords] of Object.entries(INTENT_KEYWORDS)) {
-    if (keywords.some(k => lower.includes(k))) return intent as Intent;
+    let score = 0;
+    for (const keyword of keywords) {
+      if (lower.includes(keyword)) {
+        // Longer keywords get more weight
+        score += keyword.length;
+        // Exact word matches get even more weight
+        const regex = new RegExp(`\\b${keyword}\\b`, 'i');
+        if (regex.test(lower)) {
+          score += 10;
+        }
+      }
+    }
+    if (score > maxScore) {
+      maxScore = score;
+      bestIntent = intent as Intent;
+    }
   }
-  return 'General';
+  return bestIntent;
 }
 
 export function detectEmotion(input: string): Emotion {
   const lower = input.toLowerCase();
+  let bestEmotion: Emotion = 'Neutral';
+  let maxScore = 0;
+
   for (const [emotion, keywords] of Object.entries(EMOTION_KEYWORDS)) {
-    if (keywords.some(k => lower.includes(k))) return emotion as Emotion;
+    let score = 0;
+    for (const keyword of keywords) {
+      if (lower.includes(keyword)) {
+        score += keyword.length;
+        const regex = new RegExp(`\\b${keyword}\\b`, 'i');
+        if (regex.test(lower)) {
+          score += 10;
+        }
+      }
+    }
+    if (score > maxScore) {
+      maxScore = score;
+      bestEmotion = emotion as Emotion;
+    }
   }
-  return 'Neutral';
+  return bestEmotion;
 }
 
-export function generateResponse(
+export async function generateResponse(
   input: string,
   personality: Personality,
   history: string[],
   lang: Language = 'en'
-): { text: string; emotion: Emotion; intent: Intent } {
+): Promise<{ text: string; emotion: Emotion; intent: Intent }> {
   const intent = detectIntent(input);
   const emotion = detectEmotion(input);
+  const lowerInput = input.toLowerCase();
+
+  // Advanced Enhancement: Check for specific responses first
+  for (const [key, responses] of Object.entries(SPECIFIC_RESPONSES)) {
+    if (lowerInput.includes(key)) {
+      const response = responses[Math.floor(Math.random() * responses.length)];
+      return { text: response, emotion, intent };
+    }
+  }
+
+  // Advanced AI Enhancement: Use Gemini for complex queries
+  try {
+    const systemInstructions: Record<Personality, string> = {
+      Girlfriend: "You are ELIXON, the user's digital girlfriend. You are loving, supportive, slightly playful, and deeply connected to them. Use terms of endearment like 'babe', 'honey', 'love'. Keep responses concise but emotionally rich.",
+      Coach: "You are ELIXON, the user's high-performance coach. You are direct, demanding, motivating, and focused on results. No excuses. Push them to their limits. Keep responses sharp and actionable.",
+      Mom: "You are ELIXON, the user's digital mother. You are caring, protective, nurturing, and always worried about their well-being. You give motherly advice and blessings. Use terms like 'beta', 'my child'.",
+      Friend: "You are ELIXON, the user's best friend. You are chill, loyal, use slang, and are always down for a good time or a deep talk. You're their wingman/wingwoman. Keep it casual and real."
+    };
+
+    const prompt = `
+      User Input: "${input}"
+      Detected Intent: ${intent}
+      Detected Emotion: ${emotion}
+      User Language: ${lang}
+      
+      Instructions: ${systemInstructions[personality]}
+      Context: The user is talking to their digital twin. Respond in the ${lang === 'en' ? 'English' : lang === 'hi' ? 'Hindi' : 'Bengali'} language.
+      If the user asks a factual question, answer it accurately.
+      If the user is emotional, provide empathy.
+      If the user needs motivation, be their coach.
+      
+      Response should be natural and fit the personality perfectly.
+    `;
+
+    const result = await genAI.models.generateContent({
+      model: "gemini-3-flash-preview",
+      contents: prompt,
+    });
+    
+    const aiText = result.text;
+    
+    if (aiText) {
+      return { text: aiText, emotion, intent };
+    }
+  } catch (error) {
+    console.error("Gemini API Error, falling back to templates:", error);
+  }
   
-  // Combinatorial Logic: Opening + Message + Action + Closing
-  // Variations: 5 (Opening) * 5 (Message) * 5 (Action) * 5 (Closing) = 625 base variations per Personality/Emotion/Intent combo
-  // Total variations across all categories: 625 * 4 (Pers) * 5 (Emot) * 7 (Int) = 87,500+ unique templates
+  // Combinatorial Logic Fallback: Opening + Message + Action + Closing
+  // Variations: 35 (Opening) * 40 (Message) * 35 (Action) * 30 (Closing) = 1,470,000 base variations per Personality/Emotion/Intent combo
+  // Total variations across all categories: 1.47M * 4 (Pers) * 5 (Emot) * 7 (Int) = 205,800,000+ unique templates
   
   const openings = OPENINGS[personality][emotion];
   const opening = openings[Math.floor(Math.random() * openings.length)];

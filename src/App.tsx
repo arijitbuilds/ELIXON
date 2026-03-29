@@ -43,26 +43,31 @@ export default function App() {
     setIsTyping(true);
 
     // Simulate thinking delay
-    setTimeout(() => {
+    setTimeout(async () => {
       const history = messages.map(m => m.text);
-      const { text, emotion, intent } = generateResponse(input, profile.personality, history, profile.preferredLanguage);
-      
-      const elixonMsg: Message = {
-        id: (Date.now() + 1).toString(),
-        text,
-        sender: 'elixon',
-        timestamp: Date.now(),
-        emotion,
-        intent,
-        language: lang
-      };
+      try {
+        const { text, emotion, intent } = await generateResponse(input, profile.personality, history, profile.preferredLanguage);
+        
+        const elixonMsg: Message = {
+          id: (Date.now() + 1).toString(),
+          text,
+          sender: 'elixon',
+          timestamp: Date.now(),
+          emotion,
+          intent,
+          language: lang
+        };
 
-      setMessages(prev => [...prev, elixonMsg]);
-      setIsTyping(false);
-      speak(text, profile.preferredLanguage, profile.personality, profile.voice);
-      
-      setProfile(prev => ({ ...prev, lastInteraction: Date.now() }));
-      saveProfile({ ...profile, lastInteraction: Date.now() });
+        setMessages(prev => [...prev, elixonMsg]);
+        setIsTyping(false);
+        speak(text, profile.preferredLanguage, profile.personality, profile.voice);
+        
+        setProfile(prev => ({ ...prev, lastInteraction: Date.now() }));
+        saveProfile({ ...profile, lastInteraction: Date.now() });
+      } catch (error) {
+        console.error("Failed to generate response:", error);
+        setIsTyping(false);
+      }
     }, 800);
   };
 
